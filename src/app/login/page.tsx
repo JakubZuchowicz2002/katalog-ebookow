@@ -1,3 +1,4 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -102,6 +103,18 @@ export default function LoginPage() {
           Nie masz jeszcze konta?{" "}
           <Link className={styles.link} href="/register">
             Zarejestruj się
+          </Link>
+        </p>
+
+        <p className={styles.footer}>
+          <Link className={styles.link} href="/catalog">
+            Przeglądaj katalog bez logowania
+          </Link>
+        </p>
+
+        <p className={styles.footer}>
+          <Link className={styles.link} href="/">
+            Strona główna
           </Link>
         </p>
       </section>

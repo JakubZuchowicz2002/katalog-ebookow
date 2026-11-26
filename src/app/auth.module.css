@@ -235,3 +235,11 @@
   font-size: 11px;
   line-height: 1.6;
 }
+
+.accountNavigation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}

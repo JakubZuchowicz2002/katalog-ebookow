@@ -1,110 +1,45 @@
+
 import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const GOOGLE_BOOKS_API = "https://www.googleapis.com/books/v1/volumes";
-
-const CATEGORIES: Record<string, string> = {
-  computers: "Computers",
-  cybersecurity: "Computer security",
-  science: "Science",
-  history: "History",
-  business: "Business & Economics",
-  psychology: "Psychology",
-  fiction: "Fiction",
-  mathematics: "Mathematics",
-  programming: "Programming",
-};
-
-interface GoogleVolume {
-  id?: string;
-  volumeInfo?: {
-    title?: string;
-    authors?: string[];
-    description?: string;
-    publisher?: string;
-    publishedDate?: string;
-    categories?: string[];
-    pageCount?: number;
-    language?: string;
-    imageLinks?: {
-      thumbnail?: string;
-      smallThumbnail?: string;
-      small?: string;
-      medium?: string;
-    };
-    previewLink?: string;
-    infoLink?: string;
-  };
-  accessInfo?: {
-    viewability?: string;
-    webReaderLink?: string;
-    epub?: {
-      isAvailable?: boolean;
-    };
-    pdf?: {
-      isAvailable?: boolean;
-    };
-  };
+interface BookData {
+  title?: string;
+  authors?: string[];
+  description?: string;
+  subjects?: string[];
+  genres?: string[];
+  language?: string;
+  coverUrl?: string | null;
+  source?: string;
+  sourceId?: string;
+  sourceUrl?: string;
+  priceGrosze?: number;
+  status?: string;
+  purchasable?: boolean;
+  contentMode?: string;
 }
 
-interface GoogleBooksResponse {
-  totalItems?: number;
-  items?: GoogleVolume[];
+function normalize(value: string): string {
+  return value
+    .toLocaleLowerCase("pl")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
-function getSecureImageUrl(url?: string): string | null {
-  if (!url) return null;
-
-  try {
-    const parsed = new URL(url);
-
-    if (
-      parsed.protocol !== "http:" &&
-      parsed.protocol !== "https:"
-    ) {
-      return null;
-    }
-
-    if (
-      parsed.hostname !== "books.google.com" &&
-      !parsed.hostname.endsWith(".googleusercontent.com")
-    ) {
-      return null;
-    }
-
-    parsed.protocol = "https:";
-
-    return parsed.toString();
-  } catch {
-    return null;
-  }
+function getStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
 export async function GET(request: NextRequest) {
-  const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Brak konfiguracji Google Books API." },
-      { status: 500 }
-    );
-  }
-
   const params = request.nextUrl.searchParams;
 
-  const category = params.get("category") ?? "computers";
-  const subject = CATEGORIES[category];
-
-  if (!subject) {
-    return NextResponse.json(
-      { error: "Nieznana kategoria książek." },
-      { status: 400 }
-    );
-  }
-
   const searchTerm = params.get("q")?.trim() ?? "";
+  const genre = params.get("genre")?.trim() ?? "";
 
   if (searchTerm.length > 100) {
     return NextResponse.json(
@@ -124,103 +59,91 @@ export async function GET(request: NextRequest) {
   );
 
   const startIndex = Number.isFinite(parsedStartIndex)
-    ? Math.max(0, Math.min(parsedStartIndex, 1000))
+    ? Math.max(0, Math.min(parsedStartIndex, 5000))
     : 0;
 
   const maxResults = Number.isFinite(parsedMaxResults)
     ? Math.max(1, Math.min(parsedMaxResults, 40))
     : 20;
 
-  const googleParams = new URLSearchParams({
-    q: searchTerm
-      ? `${searchTerm} subject:${subject}`
-      : `subject:${subject}`,
-    maxResults: String(maxResults),
-    startIndex: String(startIndex),
-    printType: "books",
-    orderBy: "relevance",
-    projection: "lite",
-    key: apiKey,
-  });
-
   try {
-    const response = await fetch(
-      `${GOOGLE_BOOKS_API}?${googleParams.toString()}`,
-      {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          Accept: "application/json",
-        },
-        signal: AbortSignal.timeout(15000),
-      }
-    );
+    const snapshot = await adminDb.collection("books").get();
 
-    if (!response.ok) {
-      console.error(
-        "Google Books API error:",
-        response.status
-      );
+    const allBooks = snapshot.docs
+      .map((document) => {
+        const data = document.data() as BookData;
 
-      return NextResponse.json(
-        { error: "Nie udało się pobrać katalogu książek." },
-        {
-          status: response.status === 429 ? 503 : 502,
-          headers: {
-            "Cache-Control": "no-store",
-          },
-        }
+        return {
+          id: document.id,
+          title: data.title ?? "Nieznany tytuł",
+          authors: getStringArray(data.authors),
+          description: data.description ?? "",
+          subjects: getStringArray(data.subjects),
+          genres: getStringArray(data.genres),
+          language: data.language ?? null,
+          coverUrl: data.coverUrl ?? null,
+          source: data.source ?? null,
+          sourceId: data.sourceId ?? document.id,
+          sourceUrl: data.sourceUrl ?? null,
+          priceGrosze:
+            typeof data.priceGrosze === "number"
+              ? data.priceGrosze
+              : 0,
+          status: data.status ?? "DRAFT",
+          purchasable: data.purchasable ?? false,
+          contentMode: data.contentMode ?? "DEMO",
+        };
+      })
+      .filter((book) => book.status === "PUBLISHED");
+
+    const availableGenres = Array.from(
+      new Set(allBooks.flatMap((book) => book.genres))
+    ).sort((a, b) => a.localeCompare(b, "pl"));
+
+    let filteredBooks = allBooks;
+
+    if (genre) {
+      const normalizedGenre = normalize(genre);
+
+      filteredBooks = filteredBooks.filter((book) =>
+        book.genres.some(
+          (item) => normalize(item) === normalizedGenre
+        )
       );
     }
 
-    const data =
-      (await response.json()) as GoogleBooksResponse;
+    if (searchTerm) {
+      const normalizedSearch = normalize(searchTerm);
 
-    const items = (data.items ?? [])
-      .filter((volume) => volume.id && volume.volumeInfo)
-      .map((volume) => {
-        const info = volume.volumeInfo!;
-        const access = volume.accessInfo;
+      filteredBooks = filteredBooks.filter((book) => {
+        const searchableText = normalize(
+          [
+            book.title,
+            ...book.authors,
+            book.description,
+          ].join(" ")
+        );
 
-        return {
-          id: volume.id!,
-          title: info.title ?? "Nieznany tytuł",
-          authors: info.authors ?? [],
-          description: info.description ?? "",
-          publisher: info.publisher ?? null,
-          publishedDate: info.publishedDate ?? null,
-          categories: info.categories ?? [],
-          category: info.categories?.[0] ?? subject,
-          pageCount: info.pageCount ?? null,
-          language: info.language ?? null,
-
-          coverUrl: getSecureImageUrl(
-            info.imageLinks?.medium ??
-              info.imageLinks?.thumbnail ??
-              info.imageLinks?.smallThumbnail
-          ),
-
-          previewLink: access?.webReaderLink ??
-            info.previewLink ??
-            null,
-
-          infoLink: info.infoLink ??
-            `https://books.google.com/books?id=${volume.id}`,
-
-          viewability: access?.viewability ?? "NO_PREVIEW",
-
-          epubAvailable: access?.epub?.isAvailable ?? false,
-          pdfAvailable: access?.pdf?.isAvailable ?? false,
-
-          source: "Google Books",
-        };
+        return searchableText.includes(normalizedSearch);
       });
+    }
+
+    filteredBooks.sort((a, b) =>
+      a.title.localeCompare(b.title, "pl")
+    );
+
+    const totalItems = filteredBooks.length;
+    const items = filteredBooks.slice(
+      startIndex,
+      startIndex + maxResults
+    );
 
     return NextResponse.json(
       {
         success: true,
-        category,
-        totalItems: data.totalItems ?? 0,
+        genre,
+        genres: availableGenres,
+        totalItems,
         startIndex,
         maxResults,
         items,
@@ -232,20 +155,12 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (error) {
-    console.error("Books API request error:", error);
-
-    const timeout =
-      error instanceof Error &&
-      error.name === "TimeoutError";
+    console.error("Firestore books API error:", error);
 
     return NextResponse.json(
+      { error: "Nie udało się pobrać katalogu książek." },
       {
-        error: timeout
-          ? "Google Books nie odpowiedział w wymaganym czasie."
-          : "Wystąpił błąd podczas pobierania katalogu.",
-      },
-      {
-        status: timeout ? 504 : 500,
+        status: 500,
         headers: {
           "Cache-Control": "no-store",
         },

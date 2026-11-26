@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -31,6 +32,16 @@ interface WalletTransaction {
   createdAt: string | null;
 }
 
+interface Purchase {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  priceGrosze: number;
+  status: string;
+  contentMode: string;
+  createdAt: string | null;
+}
+
 type ProfileStatus = "pending" | "ready" | "error";
 
 function formatMoney(amountGrosze: number): string {
@@ -56,6 +67,7 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
 
   const [loading, setLoading] = useState(true);
 
@@ -79,6 +91,7 @@ export default function AccountPage() {
         if (!currentUser) {
           setProfile(null);
           setTransactions([]);
+          setPurchases([]);
           setProfileStatus("pending");
           return;
         }
@@ -86,6 +99,7 @@ export default function AccountPage() {
         setProfileStatus("pending");
         setProfile(null);
         setTransactions([]);
+        setPurchases([]);
         setProfileMessage("");
         setError("");
 
@@ -114,7 +128,7 @@ export default function AccountPage() {
             );
           }
 
-          // Pobranie aktualnego profilu i portfela.
+          // Pobranie profilu, portfela i zakupów.
           const profileResponse = await fetch(
             "/api/v1/profile",
             {
@@ -141,6 +155,11 @@ export default function AccountPage() {
 
           setProfile(profileResult.profile);
           setTransactions(profileResult.walletTransactions ?? []);
+          setPurchases(
+            (profileResult.purchases ?? []).filter(
+              (purchase: Purchase) => purchase.status === "ACTIVE"
+            )
+          );
 
           setProfileStatus("ready");
 
@@ -223,6 +242,16 @@ export default function AccountPage() {
           Zalogowano pomyślnie.
         </p>
 
+        <nav className={styles.accountNavigation}>
+        <Link className={styles.link} href="/catalog">
+          Przejdź do katalogu
+        </Link>
+
+        <Link className={styles.link} href="/">
+          Strona główna
+        </Link>
+       </nav>
+
         <div className={styles.userEmail}>
           <strong>Adres e-mail:</strong>
           <br />
@@ -267,6 +296,44 @@ export default function AccountPage() {
                 <span>Data utworzenia konta</span>
                 <strong>{formatDate(profile.createdAt)}</strong>
               </div>
+            </div>
+
+            <div className={styles.transactions}>
+              <h2>Moja biblioteka</h2>
+
+              {purchases.length === 0 ? (
+                <p className={styles.emptyState}>
+                  Nie masz jeszcze zakupionych książek.
+                </p>
+              ) : (
+                <div className={styles.transactionList}>
+                  {purchases.map((purchase) => (
+                    <div
+                      className={styles.transaction}
+                      key={purchase.id}
+                    >
+                      <div className={styles.transactionInfo}>
+                        <strong>{purchase.bookTitle}</strong>
+
+                        <span>
+                          Zakupiono: {formatDate(purchase.createdAt)}
+                        </span>
+
+                        <Link
+                          className={styles.link}
+                          href={`/book/${encodeURIComponent(purchase.bookId)}`}
+                        >
+                          Zobacz szczegóły
+                        </Link>
+                      </div>
+
+                      <strong>
+                        {formatMoney(purchase.priceGrosze)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className={styles.transactions}>

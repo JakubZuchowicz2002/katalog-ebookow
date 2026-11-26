@@ -1,0 +1,297 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 7%;
+  background: #f8f9fb;
+  color: #171717;
+}
+
+.header {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.logo {
+  color: #171717;
+  font-size: 19px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.logo span {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.navigation a {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 45px 0 70px;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 30px;
+  color: #64748b;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: #1f2937;
+}
+
+.bookLayout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 65px;
+  align-items: start;
+}
+
+.coverContainer {
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  max-height: 390px;
+  object-fit: contain;
+}
+
+.noCover {
+  width: 240px;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  background: #293548;
+  color: white;
+  text-align: center;
+}
+
+.noCover span {
+  color: #aab6c8;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.noCover strong {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.details {
+  min-width: 0;
+}
+
+.eyebrow {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.details h1 {
+  margin: 14px 0 10px;
+  font-size: 36px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.author {
+  margin: 0 0 25px;
+  color: #64748b;
+  font-size: 15px;
+}
+
+.description {
+  margin: 0 0 28px;
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.metadata {
+  display: grid;
+  gap: 13px;
+  padding: 20px 0;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.metadata div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 12px;
+}
+
+.metadata span {
+  color: #6b7280;
+}
+
+.metadata strong {
+  color: #374151;
+  text-align: right;
+}
+
+.demoInformation {
+  margin-top: 25px;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+}
+
+.demoInformation p {
+  margin: 9px 0 0;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 25px;
+}
+
+.previewButton {
+  display: inline-flex;
+  justify-content: center;
+  padding: 13px 20px;
+  border-radius: 7px;
+  background: #1f2937;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.previewButton:hover {
+  background: #374151;
+}
+
+
+.purchaseButton {
+  display: inline-flex;
+  justify-content: center;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #1f2937;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+
+.infoLink {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.attribution {
+  margin-top: 22px;
+  color: #9ca3af;
+  font-size: 10px;
+}
+
+.message {
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  padding: 50px 20px;
+  color: #6b7280;
+  text-align: center;
+  font-size: 14px;
+}
+
+.message h1 {
+  color: #171717;
+  font-size: 24px;
+}
+
+.footer {
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #e5e7eb;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+@media (max-width: 800px) {
+  .page {
+    padding: 0 5%;
+  }
+
+  .bookLayout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .coverContainer {
+    max-width: 350px;
+    margin: 0 auto;
+  }
+
+  .details h1 {
+    font-size: 29px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navigation {
+    gap: 12px;
+  }
+
+  .navigation a {
+    font-size: 11px;
+  }
+
+  .metadata div {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .metadata strong {
+    text-align: left;
+  }
+}

@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 
@@ -6,10 +7,14 @@ import { adminAuth, adminDb } from "@/lib/firebase-admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  // Pobranie tokenu Firebase.
-  const authorization = request.headers.get("authorization");
+function formatTimestamp(value: unknown): string | null {
+  return value instanceof Timestamp
+    ? value.toDate().toISOString()
+    : null;
+}
 
+export async function GET(request: Request) {
+  const authorization = request.headers.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
 
   if (!token) {
@@ -19,7 +24,6 @@ export async function GET(request: Request) {
     );
   }
 
-  // Weryfikacja użytkownika.
   let decodedToken;
 
   try {
@@ -34,7 +38,6 @@ export async function GET(request: Request) {
   try {
     const uid = decodedToken.uid;
 
-    // Pobranie profilu użytkownika.
     const userRef = adminDb.collection("users").doc(uid);
     const userSnapshot = await userRef.get();
 
@@ -54,7 +57,7 @@ export async function GET(request: Request) {
       throw new Error("Nieprawidłowe dane profilu użytkownika.");
     }
 
-    // Pobranie historii operacji portfela.
+    // Historia operacji portfela.
     const transactionsSnapshot = await adminDb
       .collection("walletTransactions")
       .where("userId", "==", uid)
@@ -69,10 +72,8 @@ export async function GET(request: Request) {
           amountGrosze: data.amountGrosze,
           type: data.type,
           description: data.description,
-          createdAt:
-            data.createdAt instanceof Timestamp
-              ? data.createdAt.toDate().toISOString()
-              : null,
+          bookId: data.bookId ?? null,
+          createdAt: formatTimestamp(data.createdAt),
         };
       })
       .sort((a, b) => {
@@ -82,20 +83,52 @@ export async function GET(request: Request) {
         );
       });
 
-    return NextResponse.json({
-      success: true,
-      profile: {
-        uid: userData.uid,
-        email: userData.email,
-        role: userData.role,
-        balanceGrosze: userData.balanceGrosze,
-        createdAt:
-          userData.createdAt instanceof Timestamp
-            ? userData.createdAt.toDate().toISOString()
-            : null,
+    // Zakupione książki użytkownika.
+    const purchasesSnapshot = await adminDb
+      .collection("purchases")
+      .where("userId", "==", uid)
+      .get();
+
+    const purchases = purchasesSnapshot.docs
+      .map((doc) => {
+        const data = doc.data();
+
+        return {
+          id: doc.id,
+          bookId: data.bookId,
+          bookTitle: data.bookTitle,
+          priceGrosze: data.priceGrosze,
+          status: data.status,
+          contentMode: data.contentMode,
+          createdAt: formatTimestamp(data.createdAt),
+        };
+      })
+      .sort((a, b) => {
+        return (
+          (b.createdAt ? Date.parse(b.createdAt) : 0) -
+          (a.createdAt ? Date.parse(a.createdAt) : 0)
+        );
+      });
+
+    return NextResponse.json(
+      {
+        success: true,
+        profile: {
+          uid: userData.uid,
+          email: userData.email,
+          role: userData.role,
+          balanceGrosze: userData.balanceGrosze,
+          createdAt: formatTimestamp(userData.createdAt),
+        },
+        walletTransactions,
+        purchases,
       },
-      walletTransactions,
-    });
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (error) {
     console.error("Profile retrieval error:", error);
 

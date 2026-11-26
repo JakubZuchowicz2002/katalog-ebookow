@@ -428,3 +428,22 @@
     padding: 0 14px;
   }
 }
+
+.detailsButton {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #1f2937;
+  border-radius: 6px;
+  color: #1f2937;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+.detailsButton:hover {
+  background: #1f2937;
+  color: #ffffff;
+}

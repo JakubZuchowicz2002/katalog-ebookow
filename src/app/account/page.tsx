@@ -243,14 +243,26 @@ export default function AccountPage() {
         </p>
 
         <nav className={styles.accountNavigation}>
-        <Link className={styles.link} href="/catalog">
-          Przejdź do katalogu
-        </Link>
+          <Link className={styles.link} href="/catalog">
+            Przejdź do katalogu
+          </Link>
 
-        <Link className={styles.link} href="/">
-          Strona główna
-        </Link>
-       </nav>
+          {profile?.role === "ADMIN" && (
+            <Link className={styles.link} href="/admin">
+              Panel administratora
+            </Link>
+          )}
+
+          {profile?.role === "EDITOR" && (
+            <Link className={styles.link} href="/editor">
+              Panel redaktora
+            </Link>
+          )}
+
+          <Link className={styles.link} href="/">
+            Strona główna
+          </Link>
+        </nav>
 
         <div className={styles.userEmail}>
           <strong>Adres e-mail:</strong>

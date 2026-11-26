@@ -17,6 +17,10 @@ export default function Home() {
           <Link href="/register" className={styles.registerLink}>
             Utwórz konto
           </Link>
+
+          <Link href="/catalog" className={styles.loginLink}>
+          Katalog
+          </Link>
         </nav>
       </header>
 
@@ -45,6 +49,10 @@ export default function Home() {
 
             <Link href="/login" className={styles.secondaryButton}>
               Mam już konto
+            </Link>
+
+            <Link href="/catalog" className={styles.secondaryButton}>
+            Przeglądaj katalog
             </Link>
           </div>
 

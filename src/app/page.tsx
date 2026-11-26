@@ -1,69 +1,89 @@
-import Image from "next/image";
+import Link from "next/link";
 import styles from "./page.module.css";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.logo}>
+          EBOOK<span>LIBRARY</span>
+        </Link>
+
+        <nav className={styles.navigation}>
+          <Link href="/login" className={styles.loginLink}>
+            Zaloguj się
+          </Link>
+
+          <Link href="/register" className={styles.registerLink}>
+            Utwórz konto
+          </Link>
+        </nav>
+      </header>
+
+      <section className={styles.hero}>
+        <div className={styles.content}>
+          <span className={styles.eyebrow}>
+            SECURE E-BOOK LIBRARY
+          </span>
+
           <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
+            Twoja biblioteka.
+            <br />
+            <span>Twoje zasady dostępu.</span>
           </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className={styles.description}>
+            Odkrywaj publikacje, kupuj dostęp za pomocą
+            środków demonstracyjnych i korzystaj z e-booków
+            dostępnych wyłącznie dla uprawnionych czytelników.
           </p>
+
+          <div className={styles.actions}>
+            <Link href="/register" className={styles.primaryButton}>
+              Utwórz bezpłatne konto
+            </Link>
+
+            <Link href="/login" className={styles.secondaryButton}>
+              Mam już konto
+            </Link>
+          </div>
+
+          <div className={styles.note}>
+            Projekt demonstracyjny · Bez rzeczywistych płatności
+          </div>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className={styles.info}>
+          <div className={styles.infoItem}>
+            <span className={styles.number}>01</span>
+            <div>
+              <h2>Odkrywaj</h2>
+              <p>Przeglądaj katalog dostępnych publikacji.</p>
+            </div>
+          </div>
+
+          <div className={styles.infoItem}>
+            <span className={styles.number}>02</span>
+            <div>
+              <h2>Kupuj</h2>
+              <p>Korzystaj z wirtualnego portfela demonstracyjnego.</p>
+            </div>
+          </div>
+
+          <div className={styles.infoItem}>
+            <span className={styles.number}>03</span>
+            <div>
+              <h2>Czytaj</h2>
+              <p>Uzyskuj bezpieczny dostęp do zakupionych e-booków.</p>
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <footer className={styles.footer}>
+        <span>SECURE E-BOOK LIBRARY</span>
+        <span>© 2026 · Projekt T4-15</span>
+      </footer>
+    </main>
   );
 }

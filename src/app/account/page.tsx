@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  signOut,
+  User,
+} from "firebase/auth";
+
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -10,20 +15,94 @@ import { getAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
 import styles from "../auth.module.css";
 
+type ProfileStatus = "pending" | "ready" | "error";
+
 export default function AccountPage() {
   const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [profileStatus, setProfileStatus] =
+    useState<ProfileStatus>("pending");
+
+  const [profileMessage, setProfileMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
+    let active = true;
 
-    return () => unsubscribe();
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (currentUser) => {
+        if (!active) return;
+
+        setUser(currentUser);
+        setLoading(false);
+
+        if (!currentUser) {
+          setProfileStatus("pending");
+          return;
+        }
+
+        setProfileStatus("pending");
+        setProfileMessage("");
+        setError("");
+
+        try {
+          const idToken = await currentUser.getIdToken();
+
+          const response = await fetch(
+            "/api/v1/profile/initialize",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${idToken}`,
+              },
+            }
+          );
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(
+              result.error ?? "Nie udało się przygotować profilu."
+            );
+          }
+
+          if (!active) return;
+
+          setProfileStatus("ready");
+
+          if (result.profileCreated) {
+            setProfileMessage(
+              "Profil utworzony. Przyznano 150,00 zł środków demonstracyjnych."
+            );
+          } else {
+            setProfileMessage(
+              "Profil już istnieje. Nie przyznano ponownie środków."
+            );
+          }
+        } catch (err) {
+          console.error("Profile initialization error:", err);
+
+          if (!active) return;
+
+          setProfileStatus("error");
+
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Nie udało się przygotować profilu."
+          );
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   async function handleLogout() {
@@ -40,7 +119,9 @@ export default function AccountPage() {
   if (loading) {
     return (
       <main className={styles.page}>
-        <p className={styles.loading}>Sprawdzanie sesji...</p>
+        <p className={styles.loading}>
+          Sprawdzanie sesji...
+        </p>
       </main>
     );
   }
@@ -78,7 +159,25 @@ export default function AccountPage() {
           {user.email}
         </div>
 
-        {error && (
+        {profileStatus === "pending" && (
+          <p className={styles.loading}>
+            Przygotowywanie profilu i portfela...
+          </p>
+        )}
+
+        {profileStatus === "ready" && (
+          <div className={styles.description}>
+            {profileMessage}
+          </div>
+        )}
+
+        {profileStatus === "error" && (
+          <div className={styles.error} role="alert">
+            {error}
+          </div>
+        )}
+
+        {error && profileStatus !== "error" && (
           <div className={styles.error} role="alert">
             {error}
           </div>

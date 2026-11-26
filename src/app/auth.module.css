@@ -117,3 +117,121 @@
   background: #f3f4f6;
   overflow-wrap: anywhere;
 }
+
+/* Wallet */
+
+.walletCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 22px;
+  border-radius: 10px;
+  background: #1f2937;
+  color: #ffffff;
+}
+
+.walletLabel {
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.walletAmount {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.walletDescription {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.profileDetails {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.profileDetails div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.profileDetails span {
+  color: #6b7280;
+}
+
+.profileDetails strong {
+  color: #374151;
+  text-align: right;
+}
+
+.transactions {
+  margin: 22px 0;
+}
+
+.transactions h2 {
+  margin: 0 0 15px;
+  font-size: 17px;
+}
+
+.transactionList {
+  display: grid;
+  gap: 0;
+}
+
+.transaction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.transactionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.transactionInfo strong {
+  color: #374151;
+  font-size: 12px;
+}
+
+.transactionInfo span {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.transactionPositive {
+  color: #15803d;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.transactionNegative {
+  color: #b91c1c;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.emptyState {
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.profileMessage {
+  margin: 12px 0;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.6;
+}

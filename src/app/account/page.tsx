@@ -15,12 +15,48 @@ import { getAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
 import styles from "../auth.module.css";
 
+interface UserProfile {
+  uid: string;
+  email: string | null;
+  role: string;
+  balanceGrosze: number;
+  createdAt: string | null;
+}
+
+interface WalletTransaction {
+  id: string;
+  amountGrosze: number;
+  type: string;
+  description: string;
+  createdAt: string | null;
+}
+
 type ProfileStatus = "pending" | "ready" | "error";
+
+function formatMoney(amountGrosze: number): string {
+  return new Intl.NumberFormat("pl-PL", {
+    style: "currency",
+    currency: "PLN",
+  }).format(amountGrosze / 100);
+}
+
+function formatDate(date: string | null): string {
+  if (!date) return "Brak informacji";
+
+  return new Intl.DateTimeFormat("pl-PL", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(date));
+}
 
 export default function AccountPage() {
   const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+
   const [loading, setLoading] = useState(true);
 
   const [profileStatus, setProfileStatus] =
@@ -41,18 +77,23 @@ export default function AccountPage() {
         setLoading(false);
 
         if (!currentUser) {
+          setProfile(null);
+          setTransactions([]);
           setProfileStatus("pending");
           return;
         }
 
         setProfileStatus("pending");
+        setProfile(null);
+        setTransactions([]);
         setProfileMessage("");
         setError("");
 
         try {
           const idToken = await currentUser.getIdToken();
 
-          const response = await fetch(
+          // Inicjalizacja profilu.
+          const initializeResponse = await fetch(
             "/api/v1/profile/initialize",
             {
               method: "POST",
@@ -62,29 +103,58 @@ export default function AccountPage() {
             }
           );
 
-          const result = await response.json();
+          const initializeResult = await initializeResponse
+            .json()
+            .catch(() => null);
 
-          if (!response.ok) {
+          if (!initializeResponse.ok) {
             throw new Error(
-              result.error ?? "Nie udało się przygotować profilu."
+              initializeResult?.error ??
+                "Nie udało się przygotować profilu."
+            );
+          }
+
+          // Pobranie aktualnego profilu i portfela.
+          const profileResponse = await fetch(
+            "/api/v1/profile",
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${idToken}`,
+              },
+              cache: "no-store",
+            }
+          );
+
+          const profileResult = await profileResponse
+            .json()
+            .catch(() => null);
+
+          if (!profileResponse.ok) {
+            throw new Error(
+              profileResult?.error ??
+                "Nie udało się pobrać danych konta."
             );
           }
 
           if (!active) return;
 
+          setProfile(profileResult.profile);
+          setTransactions(profileResult.walletTransactions ?? []);
+
           setProfileStatus("ready");
 
-          if (result.profileCreated) {
+          if (initializeResult.profileCreated) {
             setProfileMessage(
-              "Profil utworzony. Przyznano 150,00 zł środków demonstracyjnych."
+              "Utworzono profil i przyznano 150,00 zł środków demonstracyjnych."
             );
           } else {
             setProfileMessage(
-              "Profil już istnieje. Nie przyznano ponownie środków."
+              "Dane konta zostały poprawnie pobrane."
             );
           }
         } catch (err) {
-          console.error("Profile initialization error:", err);
+          console.error("Account initialization error:", err);
 
           if (!active) return;
 
@@ -93,7 +163,7 @@ export default function AccountPage() {
           setError(
             err instanceof Error
               ? err.message
-              : "Nie udało się przygotować profilu."
+              : "Wystąpił nieoczekiwany błąd."
           );
         }
       }
@@ -161,20 +231,86 @@ export default function AccountPage() {
 
         {profileStatus === "pending" && (
           <p className={styles.loading}>
-            Przygotowywanie profilu i portfela...
+            Pobieranie danych konta...
           </p>
-        )}
-
-        {profileStatus === "ready" && (
-          <div className={styles.description}>
-            {profileMessage}
-          </div>
         )}
 
         {profileStatus === "error" && (
           <div className={styles.error} role="alert">
             {error}
           </div>
+        )}
+
+        {profileStatus === "ready" && profile && (
+          <>
+            <div className={styles.walletCard}>
+              <span className={styles.walletLabel}>
+                PORTFEL DEMONSTRACYJNY
+              </span>
+
+              <div className={styles.walletAmount}>
+                {formatMoney(profile.balanceGrosze)}
+              </div>
+
+              <span className={styles.walletDescription}>
+                Środki do wykorzystania na zakup e-booków
+              </span>
+            </div>
+
+            <div className={styles.profileDetails}>
+              <div>
+                <span>Rola użytkownika</span>
+                <strong>{profile.role}</strong>
+              </div>
+
+              <div>
+                <span>Data utworzenia konta</span>
+                <strong>{formatDate(profile.createdAt)}</strong>
+              </div>
+            </div>
+
+            <div className={styles.transactions}>
+              <h2>Historia operacji</h2>
+
+              {transactions.length === 0 ? (
+                <p className={styles.emptyState}>
+                  Brak operacji na koncie.
+                </p>
+              ) : (
+                <div className={styles.transactionList}>
+                  {transactions.map((transaction) => (
+                    <div
+                      className={styles.transaction}
+                      key={transaction.id}
+                    >
+                      <div className={styles.transactionInfo}>
+                        <strong>{transaction.description}</strong>
+
+                        <span>
+                          {formatDate(transaction.createdAt)}
+                        </span>
+                      </div>
+
+                      <strong
+                        className={
+                          transaction.amountGrosze >= 0
+                            ? styles.transactionPositive
+                            : styles.transactionNegative
+                        }
+                      >
+                        {transaction.amountGrosze > 0 ? "+" : ""}
+                        {formatMoney(transaction.amountGrosze)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <p className={styles.profileMessage}>
+              {profileMessage}
+            </p>
+          </>
         )}
 
         {error && profileStatus !== "error" && (

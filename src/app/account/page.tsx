@@ -69,6 +69,9 @@ export default function AccountPage() {
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
 
+  const [openingBookId, setOpeningBookId] = useState<string | null>(null);
+  const [bookAccessError, setBookAccessError] = useState("");
+
   const [loading, setLoading] = useState(true);
 
   const [profileStatus, setProfileStatus] =
@@ -193,6 +196,52 @@ export default function AccountPage() {
       unsubscribe();
     };
   }, []);
+
+    async function handleOpenEbook(bookId: string) {
+    if (!user) {
+      setBookAccessError("Musisz być zalogowany, aby otworzyć książkę.");
+      return;
+    }
+
+    setOpeningBookId(bookId);
+    setBookAccessError("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/v1/books/${encodeURIComponent(bookId)}/access`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+          credentials: "same-origin",
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ?? "Nie udało się uzyskać dostępu do książki."
+        );
+      }
+
+      window.location.assign(
+        `/ebooks/${encodeURIComponent(bookId)}/book.epub`
+      );
+    } catch (err) {
+      setBookAccessError(
+        err instanceof Error
+          ? err.message
+          : "Wystąpił nieoczekiwany błąd."
+      );
+    } finally {
+      setOpeningBookId(null);
+    }
+  }
 
   async function handleLogout() {
     setError("");
@@ -331,6 +380,17 @@ export default function AccountPage() {
                           Zakupiono: {formatDate(purchase.createdAt)}
                         </span>
 
+                        <button
+                          className={styles.button}
+                          type="button"
+                          disabled={openingBookId !== null}
+                          onClick={() => handleOpenEbook(purchase.bookId)}
+                        >
+                          {openingBookId === purchase.bookId
+                            ? "Przygotowywanie dostępu..."
+                            : "Otwórz e-book"}
+                        </button>
+
                         <Link
                           className={styles.link}
                           href={`/book/${encodeURIComponent(purchase.bookId)}`}
@@ -344,6 +404,11 @@ export default function AccountPage() {
                       </strong>
                     </div>
                   ))}
+                  {bookAccessError && (
+                  <div className={styles.error} role="alert">
+                    {bookAccessError}
+                  </div>
+                )}
                 </div>
               )}
             </div>

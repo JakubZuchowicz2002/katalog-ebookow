@@ -1,36 +1,184 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Katalog e-booków z ograniczonym dostępem
 
-## Getting Started
+Aplikacja internetowa umożliwiająca przeglądanie katalogu e-booków, rejestrację użytkowników, zarządzanie kontem oraz zakup i pobieranie publikacji cyfrowych. Projekt został zrealizowany z wykorzystaniem Next.js i usług Google Cloud.
 
-First, run the development server:
+System wykorzystuje mechanizmy kontroli dostępu, dzięki którym pliki EPUB są dostępne wyłącznie dla użytkowników posiadających aktywny zakup.
+
+## Technologie
+
+### Aplikacja
+- Next.js 16
+- React
+- TypeScript
+- CSS Modules
+- Firebase Authentication
+- Firebase Admin SDK
+- Cloud Firestore
+
+### Infrastruktura Google Cloud
+- Cloud Run – środowisko uruchomieniowe aplikacji.
+- Cloud Storage – przechowywanie plików EPUB.
+- Cloud CDN – dystrybucja plików i weryfikacja podpisanych ciasteczek dostępowych.
+- External Application Load Balancer – obsługa ruchu przychodzącego.
+- Cloud Armor – filtrowanie i blokowanie nieautoryzowanych żądań.
+- Cloud KMS – zarządzanie kluczami szyfrującymi.
+- Secret Manager – bezpieczne przechowywanie klucza podpisującego ciasteczka CDN.
+- Cloud Logging – rejestrowanie zdarzeń i żądań.
+- Cloud Monitoring – monitorowanie infrastruktury.
+
+## Funkcjonalności
+
+### Użytkownicy
+- Rejestracja i logowanie.
+- Uwierzytelnianie za pomocą Firebase Authentication.
+- Profil użytkownika.
+- Role użytkowników i rozdzielenie uprawnień.
+- Portfel demonstracyjny.
+
+### Katalog i biblioteka
+- Przeglądanie opublikowanych e-booków.
+- Wyświetlanie szczegółów publikacji.
+- Zakup książek z wykorzystaniem środków demonstracyjnych.
+- Biblioteka zakupionych publikacji.
+- Zapisywanie książek na później.
+- Usuwanie książek z listy zapisanych.
+- Czytanie i pobieranie zakupionych publikacji EPUB.
+
+### Panel administracyjny i redakcyjny
+- Zarządzanie użytkownikami.
+- Zarządzanie środkami użytkowników.
+- Zarządzanie publikacjami.
+- Rozdzielenie uprawnień administratora i redaktora.
+
+## Model bezpieczeństwa
+
+Dostęp do plików EPUB jest kontrolowany na kilku poziomach.
+
+1. Użytkownik uwierzytelnia się za pomocą Firebase Authentication.
+2. Backend aplikacji weryfikuje token Firebase.
+3. Aplikacja sprawdza w Cloud Firestore, czy użytkownik posiada aktywny zakup danej publikacji.
+4. Po pozytywnej weryfikacji aplikacja generuje podpisane ciasteczko Cloud CDN.
+5. Cloud Armor kontroluje żądania kierowane do zasobów EPUB.
+6. Cloud CDN weryfikuje podpis, termin ważności i zakres ścieżki ciasteczka.
+7. Pliki są udostępniane wyłącznie po pomyślnej weryfikacji dostępu.
+
+Lista zapisanych książek nie przyznaje uprawnień do pobierania ani czytania publikacji. Dostęp do treści wymaga aktywnego zakupu.
+
+### Przechowywanie plików
+
+Pliki EPUB przechowywane są w prywatnym Cloud Storage. Dostęp do zasobów jest kontrolowany przez Cloud CDN i mechanizm podpisanych ciasteczek.
+
+Zastosowano:
+- Uniform bucket-level access.
+- Public Access Prevention.
+- Szyfrowanie z wykorzystaniem Cloud KMS.
+- Oddzielenie opublikowanych publikacji od plików roboczych.
+
+## Monitorowanie i logowanie
+
+Do monitorowania działania systemu wykorzystywane są Cloud Logging i Cloud Monitoring.
+
+Rejestrowane i analizowane są między innymi:
+- poprawne pobrania plików EPUB (HTTP 200);
+- odmowy dostępu wynikające z braku aktywnego zakupu (HTTP 403);
+- żądania blokowane przez Cloud Armor;
+- żądania obsługiwane przez aplikację Cloud Run.
+
+Logi umożliwiają rozróżnienie odmów dostępu po stronie aplikacji od blokad na poziomie infrastruktury Google Cloud.
+
+## Struktura projektu
+
+```text
+katalog-ebookow/
+├── public/
+├── scripts/
+├── src/
+│   ├── app/
+│   │   ├── account/
+│   │   ├── admin/
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   ├── book/
+│   │   ├── catalog/
+│   │   ├── editor/
+│   │   ├── login/
+│   │   ├── read/
+│   │   └── register/
+│   └── lib/
+├── .env.local
+├── Dockerfile
+├── next.config.ts
+├── package.json
+└── README.md
+```
+
+## Uruchomienie lokalne
+
+### Wymagania
+
+- Node.js w wersji zgodnej z konfiguracją projektu.
+- npm.
+- Dostęp do skonfigurowanego projektu Firebase.
+- Wymagane zmienne środowiskowe.
+
+### Instalacja zależności
+
+```bash
+npm install
+```
+
+### Konfiguracja środowiska
+
+Utwórz plik `.env.local` i uzupełnij wymagane zmienne środowiskowe dotyczące:
+
+- konfiguracji Firebase;
+- Firebase Admin SDK;
+- adresu aplikacji;
+- integracji z Cloud CDN;
+- klucza podpisującego ciasteczka dostępu.
+
+Nie należy umieszczać kluczy prywatnych, danych kont serwisowych ani innych poufnych danych w repozytorium.
+
+### Uruchomienie serwera deweloperskiego
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Aplikacja będzie dostępna pod adresem:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```text
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Kompilacja produkcyjna
 
-## Learn More
+```bash
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+Uruchomienie wersji produkcyjnej lokalnie:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Wdrożenie Google Cloud Run
 
-## Deploy on Vercel
+Aplikacja jest wdrażana jako usługa Google Cloud Run.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Podstawowe informacje o środowisku:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Parametr | Wartość |
+|---|---|
+| Usługa | `katalog-ebookow` |
+| Region | `europe-central2` |
+| Platforma | Google Cloud Run |
+| Środowisko | Node.js |
+| Baza danych | Cloud Firestore |
+| Uwierzytelnianie | Firebase Authentication |
+
+Wdrożenie z wykorzystaniem Google Cloud CLI:
+
+```bash
+gcloud run deploy katalog-ebookow --source . --region europe-central2

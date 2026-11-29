@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -86,42 +86,42 @@ export default function EditorPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  async function loadBooks(currentUser: User) {
-    setLoading(true);
-    setError("");
+const loadBooks = useCallback(async (currentUser: User) => {
+  setLoading(true);
+  setError("");
 
-    try {
-      const token = await currentUser.getIdToken();
+  try {
+    const token = await currentUser.getIdToken();
 
-      const response = await fetch("/api/v1/editor/books", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
+    const response = await fetch("/api/v1/editor/books", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (response.status === 403) {
-        router.replace("/account");
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error ?? "Nie udało się pobrać książek.");
-      }
-
-      setBooks(data.items ?? []);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Wystąpił błąd podczas pobierania książek."
-      );
-    } finally {
-      setLoading(false);
+    if (response.status === 403) {
+      router.replace("/account");
+      return;
     }
+
+    if (!response.ok) {
+      throw new Error(data.error ?? "Nie udało się pobrać książek.");
+    }
+
+    setBooks(data.items ?? []);
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Wystąpił błąd podczas pobierania książek."
+    );
+  } finally {
+    setLoading(false);
   }
+}, [router]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -135,7 +135,7 @@ export default function EditorPage() {
     });
 
     return () => unsubscribe();
-  }, [router]);
+  }, [router, loadBooks]);
 
   const filteredBooks = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("pl");

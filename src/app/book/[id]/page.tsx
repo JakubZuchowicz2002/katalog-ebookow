@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { auth } from "@/lib/firebase";
+import Navbar from "@/components/Navbar";
 import styles from "./book.module.css";
 
 interface Book {
@@ -159,6 +160,7 @@ export default function BookPage() {
   if (loading) {
     return (
       <main className={styles.page}>
+        <Navbar variant="catalog" />
         <p className={styles.message}>Ładowanie książki...</p>
       </main>
     );
@@ -167,6 +169,7 @@ export default function BookPage() {
   if (error || !book) {
     return (
       <main className={styles.page}>
+        <Navbar variant="catalog" />
         <div className={styles.message}>
           <h1>Nie udało się otworzyć książki</h1>
           <p>{error || "Nie znaleziono książki."}</p>
@@ -180,17 +183,7 @@ export default function BookPage() {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.logo}>
-          EBOOK<span>LIBRARY</span>
-        </Link>
-
-        <nav className={styles.navigation}>
-          <Link href="/catalog">Katalog</Link>
-          <Link href="/account">Moje konto</Link>
-          <Link href="/login">Zaloguj się</Link>
-        </nav>
-      </header>
+      <Navbar variant="catalog" />
 
       <section className={styles.content}>
         <Link href="/catalog" className={styles.backLink}>
@@ -321,11 +314,15 @@ export default function BookPage() {
             </div>
 
             {purchaseError && (
-              <p role="alert">{purchaseError}</p>
+              <p className={styles.purchaseError} role="alert">
+                {purchaseError}
+              </p>
             )}
 
             {purchaseMessage && (
-              <p>{purchaseMessage}</p>
+              <p className={styles.purchaseMessage}>
+                {purchaseMessage}
+              </p>
             )}
 
             {purchased && (

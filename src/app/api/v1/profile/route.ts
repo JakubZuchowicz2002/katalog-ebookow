@@ -89,14 +89,68 @@ export async function GET(request: Request) {
       .where("userId", "==", uid)
       .get();
 
-    const purchases = purchasesSnapshot.docs
-      .map((doc) => {
-        const data = doc.data();
+    type PurchaseDocument = {
+      id: string;
+      bookId?: unknown;
+      bookTitle?: unknown;
+      priceGrosze?: unknown;
+      status?: unknown;
+      contentMode?: unknown;
+      createdAt?: unknown;
+    };
+
+    const purchaseDocuments: PurchaseDocument[] =
+      purchasesSnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+    // Dodatkowe dane książek potrzebne do wyświetlenia kafelków.
+    const bookIds = [
+      ...new Set(
+        purchaseDocuments
+          .map((purchase) => purchase.bookId)
+          .filter(
+            (bookId): bookId is string =>
+              typeof bookId === "string" && bookId.length > 0
+          )
+      ),
+    ];
+
+    const bookReferences = bookIds.map((bookId) =>
+      adminDb.collection("books").doc(bookId)
+    );
+
+    const bookSnapshots =
+      bookReferences.length > 0
+        ? await adminDb.getAll(...bookReferences)
+        : [];
+
+    const booksById = new Map(
+      bookSnapshots.map((snapshot) => [
+        snapshot.id,
+        snapshot.exists ? snapshot.data() : null,
+      ])
+    );
+
+    const purchases = purchaseDocuments
+      .map((data) => {
+        const book =
+          typeof data.bookId === "string"
+            ? booksById.get(data.bookId)
+            : null;
 
         return {
-          id: doc.id,
+          id: data.id,
           bookId: data.bookId,
           bookTitle: data.bookTitle,
+          authors: Array.isArray(book?.authors)
+            ? book.authors
+            : [],
+          coverUrl:
+            typeof book?.coverUrl === "string"
+              ? book.coverUrl
+              : null,
           priceGrosze: data.priceGrosze,
           status: data.status,
           contentMode: data.contentMode,

@@ -2,10 +2,9 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-
+import Navbar from "@/components/Navbar";
 import styles from "./catalog.module.css";
-
+import Link from "next/link";
 const MAX_RESULTS = 20;
 
 interface Book {
@@ -142,9 +141,12 @@ export default function CatalogPage() {
     }
   }, [genre, startIndex, searchQuery]);
 
-  useEffect(() => {
-    loadBooks();
-  }, [loadBooks]);
+useEffect(() => {
+  // Pobieranie danych jest efektem ubocznym zależnym od filtrów i paginacji.
+  // Aktualizacje stanu wykonywane są również wewnątrz asynchronicznej funkcji.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  loadBooks();
+}, [loadBooks]);
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -167,25 +169,7 @@ export default function CatalogPage() {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.logo}>
-          EBOOK<span>LIBRARY</span>
-        </Link>
-
-        <nav className={styles.navigation}>
-          <Link href="/" className={styles.navLink}>
-            Strona główna
-          </Link>
-
-          <Link href="/account" className={styles.navLink}>
-            Moje konto
-          </Link>
-
-          <Link href="/login" className={styles.loginButton}>
-            Zaloguj się
-          </Link>
-        </nav>
-      </header>
+    <Navbar variant="catalog" />
 
       <section className={styles.content}>
         <div className={styles.intro}>

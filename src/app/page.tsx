@@ -1,28 +1,12 @@
+
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import styles from "./page.module.css";
 
 export default function Home() {
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.logo}>
-          EBOOK<span>LIBRARY</span>
-        </Link>
-
-        <nav className={styles.navigation}>
-          <Link href="/login" className={styles.loginLink}>
-            Zaloguj się
-          </Link>
-
-          <Link href="/register" className={styles.registerLink}>
-            Utwórz konto
-          </Link>
-
-          <Link href="/catalog" className={styles.loginLink}>
-          Katalog
-          </Link>
-        </nav>
-      </header>
+      <Navbar variant="home" />
 
       <section className={styles.hero}>
         <div className={styles.content}>
@@ -52,7 +36,7 @@ export default function Home() {
             </Link>
 
             <Link href="/catalog" className={styles.secondaryButton}>
-            Przeglądaj katalog
+              Przeglądaj katalog
             </Link>
           </div>
 

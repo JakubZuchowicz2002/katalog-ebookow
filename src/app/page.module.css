@@ -1,59 +1,11 @@
+
 .page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: 0 8%;
-  background: #f8f9fb;
-  color: #171717;
-}
-
-.header {
-  height: 84px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.logo {
-  color: #171717;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.7px;
-  text-decoration: none;
-}
-
-.logo span {
-  color: #64748b;
-  font-weight: 400;
-}
-
-.navigation {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.loginLink {
-  color: #374151;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.registerLink {
-  padding: 11px 18px;
-  border-radius: 7px;
-  background: #1f2937;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.2s;
-}
-
-.registerLink:hover {
-  background: #374151;
+  background: #0c1012;
+  color: #e7ecee;
 }
 
 .hero {
@@ -75,7 +27,7 @@
 .eyebrow {
   display: inline-block;
   margin-bottom: 25px;
-  color: #64748b;
+  color: #64cbb0;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -83,6 +35,7 @@
 
 .content h1 {
   margin: 0;
+  color: #f0f4f4;
   font-size: clamp(38px, 5vw, 62px);
   line-height: 1.12;
   letter-spacing: -2.5px;
@@ -90,13 +43,13 @@
 }
 
 .content h1 span {
-  color: #64748b;
+  color: #64cbb0;
 }
 
 .description {
   max-width: 530px;
   margin: 25px 0 30px;
-  color: #64748b;
+  color: #aab6b8;
   font-size: 16px;
   line-height: 1.8;
 }
@@ -117,31 +70,34 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.2s;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .primaryButton {
-  background: #1f2937;
-  color: white;
+  border: 1px solid #64cbb0;
+  background: #64cbb0;
+  color: #071411;
 }
 
 .primaryButton:hover {
-  background: #374151;
+  border-color: #7cddc1;
+  background: #7cddc1;
 }
 
 .secondaryButton {
-  border: 1px solid #d1d5db;
-  color: #374151;
-  background: white;
+  border: 1px solid #354346;
+  color: #dce5e6;
+  background: #151d1f;
 }
 
 .secondaryButton:hover {
-  background: #f3f4f6;
+  border-color: #64cbb0;
+  background: #1b2929;
 }
 
 .note {
   margin-top: 22px;
-  color: #9ca3af;
+  color: #89979a;
   font-size: 12px;
 }
 
@@ -150,9 +106,9 @@
   flex-direction: column;
   gap: 35px;
   padding: 35px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #293336;
   border-radius: 12px;
-  background: #ffffff;
+  background: #111719;
 }
 
 .infoItem {
@@ -161,19 +117,20 @@
 }
 
 .number {
-  color: #9ca3af;
+  color: #64cbb0;
   font-size: 13px;
   font-weight: 700;
 }
 
 .infoItem h2 {
   margin: 0 0 7px;
+  color: #e7ecee;
   font-size: 17px;
 }
 
 .infoItem p {
   margin: 0;
-  color: #6b7280;
+  color: #aab6b8;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -183,8 +140,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid #e5e7eb;
-  color: #9ca3af;
+  border-top: 1px solid #293336;
+  color: #697779;
   font-size: 11px;
   letter-spacing: 0.5px;
 }
@@ -206,23 +163,6 @@
 }
 
 @media (max-width: 480px) {
-  .header {
-    height: 72px;
-  }
-
-  .navigation {
-    gap: 12px;
-  }
-
-  .loginLink {
-    font-size: 12px;
-  }
-
-  .registerLink {
-    padding: 10px 12px;
-    font-size: 12px;
-  }
-
   .content h1 {
     font-size: 36px;
   }

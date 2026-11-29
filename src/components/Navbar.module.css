@@ -1,0 +1,120 @@
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+  gap: 24px;
+}
+
+.homeHeader {
+  height: 84px;
+}
+
+.catalogHeader {
+  height: 76px;
+}
+
+.logo {
+  flex-shrink: 0;
+  color: #171717;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  text-decoration: none;
+}
+
+.logo span {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.navLink {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.navLink:hover {
+  color: #111827;
+}
+
+.primaryLink {
+  padding: 11px 17px;
+  border-radius: 7px;
+  background: #1f2937;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.primaryLink:hover {
+  background: #374151;
+}
+
+.logoutButton {
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.logoutButton:hover {
+  background: #f3f4f6;
+}
+
+.logoutButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 700px) {
+  .header {
+    height: auto;
+    min-height: 76px;
+    padding: 16px 0;
+    align-items: flex-start;
+  }
+
+  .navigation {
+    gap: 12px;
+  }
+
+  .navLink,
+  .primaryLink,
+  .logoutButton {
+    font-size: 12px;
+  }
+
+  .primaryLink {
+    padding: 9px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .navigation {
+    justify-content: flex-start;
+  }
+}

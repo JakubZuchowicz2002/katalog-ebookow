@@ -14,7 +14,7 @@ import Link from "next/link";
 import { auth } from "@/lib/firebase";
 import { getAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
-import styles from "../auth.module.css";
+import styles from "./account.module.css";
 
 interface UserProfile {
   uid: string;
@@ -36,6 +36,8 @@ interface Purchase {
   id: string;
   bookId: string;
   bookTitle: string;
+  authors: string[];
+  coverUrl: string | null;
   priceGrosze: number;
   status: string;
   contentMode: string;
@@ -109,7 +111,6 @@ export default function AccountPage() {
         try {
           const idToken = await currentUser.getIdToken();
 
-          // Inicjalizacja profilu.
           const initializeResponse = await fetch(
             "/api/v1/profile/initialize",
             {
@@ -131,7 +132,6 @@ export default function AccountPage() {
             );
           }
 
-          // Pobranie profilu, portfela i zakupów.
           const profileResponse = await fetch(
             "/api/v1/profile",
             {
@@ -197,51 +197,55 @@ export default function AccountPage() {
     };
   }, []);
 
-    async function handleOpenEbook(bookId: string) {
-    if (!user) {
-      setBookAccessError("Musisz być zalogowany, aby otworzyć książkę.");
-      return;
-    }
 
-    setOpeningBookId(bookId);
-    setBookAccessError("");
-
-    try {
-      const idToken = await user.getIdToken();
-
-      const response = await fetch(
-        `/api/v1/books/${encodeURIComponent(bookId)}/access`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-          },
-          credentials: "same-origin",
-          cache: "no-store",
-        }
-      );
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.error ?? "Nie udało się uzyskać dostępu do książki."
-        );
-      }
-
-      window.location.assign(
-        `/ebooks/${encodeURIComponent(bookId)}/book.epub`
-      );
-    } catch (err) {
-      setBookAccessError(
-        err instanceof Error
-          ? err.message
-          : "Wystąpił nieoczekiwany błąd."
-      );
-    } finally {
-      setOpeningBookId(null);
-    }
+async function handleDownloadEbook(bookId: string) {
+  if (!user) {
+    setBookAccessError(
+      "Musisz być zalogowany, aby pobrać książkę."
+    );
+    return;
   }
+
+  setOpeningBookId(bookId);
+  setBookAccessError("");
+
+  try {
+    const idToken = await user.getIdToken();
+
+    const response = await fetch(
+      `/api/v1/books/${encodeURIComponent(bookId)}/access`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+      }
+    );
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      throw new Error(
+        result?.error ?? "Nie udało się uzyskać dostępu do książki."
+      );
+    }
+
+    window.location.assign(
+      `/ebooks/${encodeURIComponent(bookId)}/book.epub`
+    );
+  } catch (err) {
+    setBookAccessError(
+      err instanceof Error
+        ? err.message
+        : "Wystąpił nieoczekiwany błąd."
+    );
+  } finally {
+    setOpeningBookId(null);
+  }
+}
+
 
   async function handleLogout() {
     setError("");
@@ -257,9 +261,7 @@ export default function AccountPage() {
   if (loading) {
     return (
       <main className={styles.page}>
-        <p className={styles.loading}>
-          Sprawdzanie sesji...
-        </p>
+        <p className={styles.loading}>Sprawdzanie sesji...</p>
       </main>
     );
   }
@@ -288,12 +290,12 @@ export default function AccountPage() {
         <h1 className={styles.heading}>Twoje konto</h1>
 
         <p className={styles.description}>
-          Zalogowano pomyślnie.
+          Zarządzaj swoim portfelem, biblioteką i danymi konta.
         </p>
 
         <nav className={styles.accountNavigation}>
           <Link className={styles.link} href="/catalog">
-            Przejdź do katalogu
+            Katalog książek
           </Link>
 
           {profile?.role === "ADMIN" && (
@@ -315,7 +317,6 @@ export default function AccountPage() {
 
         <div className={styles.userEmail}>
           <strong>Adres e-mail:</strong>
-          <br />
           {user.email}
         </div>
 
@@ -359,59 +360,114 @@ export default function AccountPage() {
               </div>
             </div>
 
+
             <div className={styles.transactions}>
-              <h2>Moja biblioteka</h2>
+              <div className={styles.libraryHeader}>
+                <h2>Moja biblioteka</h2>
+                <span>{purchases.length} zakupionych książek</span>
+              </div>
+
+              {bookAccessError && (
+                <div className={styles.error} role="alert">
+                  {bookAccessError}
+                </div>
+              )}
 
               {purchases.length === 0 ? (
                 <p className={styles.emptyState}>
                   Nie masz jeszcze zakupionych książek.
                 </p>
               ) : (
-                <div className={styles.transactionList}>
+                <div className={styles.libraryGrid}>
                   {purchases.map((purchase) => (
-                    <div
-                      className={styles.transaction}
+                    <article
+                      className={styles.libraryCard}
                       key={purchase.id}
                     >
-                      <div className={styles.transactionInfo}>
-                        <strong>{purchase.bookTitle}</strong>
+                      <Link
+                        href={`/book/${encodeURIComponent(purchase.bookId)}`}
+                        className={styles.libraryCover}
+                      >
+                        {purchase.coverUrl ? (
+                          <img
+                            src={purchase.coverUrl}
+                            alt={`Okładka książki ${purchase.bookTitle}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <div className={styles.libraryNoCover}>
+                            <span>EBOOK</span>
+                            <strong>{purchase.bookTitle}</strong>
+                          </div>
+                        )}
+                      </Link>
 
-                        <span>
-                          Zakupiono: {formatDate(purchase.createdAt)}
-                        </span>
+                      <div className={styles.libraryInfo}>
+                        <h3>{purchase.bookTitle}</h3>
 
-                        <button
-                          className={styles.button}
-                          type="button"
-                          disabled={openingBookId !== null}
-                          onClick={() => handleOpenEbook(purchase.bookId)}
-                        >
-                          {openingBookId === purchase.bookId
-                            ? "Przygotowywanie dostępu..."
-                            : "Otwórz e-book"}
-                        </button>
+                        <p className={styles.libraryAuthor}>
+                          {purchase.authors.length > 0
+                            ? purchase.authors.join(", ")
+                            : "Nieznany autor"}
+                        </p>
 
-                        <Link
-                          className={styles.link}
-                          href={`/book/${encodeURIComponent(purchase.bookId)}`}
-                        >
-                          Zobacz szczegóły
-                        </Link>
+                        <div className={styles.libraryMetadata}>
+                          <span>
+                            Zakupiono: {formatDate(purchase.createdAt)}
+                          </span>
+
+                          <strong>
+                            {formatMoney(purchase.priceGrosze)}
+                          </strong>
+                        </div>
+
+
+                        <div className={styles.libraryActions}>
+                          {purchase.contentMode === "EPUB" ? (
+                            <>
+                              <Link
+                                className={styles.libraryRead}
+                                href={`/read/${encodeURIComponent(purchase.bookId)}`}
+                              >
+                                Czytaj
+                              </Link>
+
+                              <button
+                                className={styles.button}
+                                type="button"
+                                disabled={openingBookId !== null}
+                                onClick={() => handleDownloadEbook(purchase.bookId)}
+                              >
+                                {openingBookId === purchase.bookId
+                                  ? "Przygotowywanie..."
+                                  : "Pobierz EPUB"}
+                              </button>
+                            </>
+                          ) : (
+                            <span className={styles.libraryDemo}>
+                              Wersja demonstracyjna
+                            </span>
+                          )}
+
+                          <Link
+                            className={styles.libraryDetails}
+                            href={`/book/${encodeURIComponent(purchase.bookId)}`}
+                          >
+                            Szczegóły książki
+                          </Link>
+                        </div>
+
                       </div>
-
-                      <strong>
-                        {formatMoney(purchase.priceGrosze)}
-                      </strong>
-                    </div>
+                    </article>
                   ))}
-                  {bookAccessError && (
-                  <div className={styles.error} role="alert">
-                    {bookAccessError}
-                  </div>
-                )}
                 </div>
               )}
             </div>
+
 
             <div className={styles.transactions}>
               <h2>Historia operacji</h2>

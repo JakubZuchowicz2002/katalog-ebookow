@@ -34,6 +34,11 @@ export async function GET(request: Request) {
         uid: document.id,
         email: data.email ?? null,
         role: data.role ?? null,
+        balanceGrosze:
+          typeof data.balanceGrosze === "number" &&
+          Number.isSafeInteger(data.balanceGrosze)
+            ? data.balanceGrosze
+            : null,
         createdAt: formatTimestamp(data.createdAt),
       };
     });

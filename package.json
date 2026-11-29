@@ -13,6 +13,7 @@
     "gcp-build": "npm run build"
   },
   "dependencies": {
+    "epubjs": "^0.3.93",
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
     "next": "16.4.6",
@@ -26,5 +27,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
   }
 }

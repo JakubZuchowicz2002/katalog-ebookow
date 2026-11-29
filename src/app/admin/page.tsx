@@ -10,11 +10,13 @@ import { auth } from "@/lib/firebase";
 import styles from "./admin.module.css";
 
 type UserRole = "READER" | "EDITOR" | "ADMIN";
+type BalanceOperation = "ADD" | "REMOVE";
 
 interface AdminUser {
   uid: string;
   email: string | null;
   role: UserRole;
+  balanceGrosze: number | null;
   createdAt: string | null;
 }
 
@@ -27,6 +29,15 @@ function formatDate(date: string | null): string {
   }).format(new Date(date));
 }
 
+function formatMoney(grosze: number | null): string {
+  if (grosze === null) return "Brak danych";
+
+  return new Intl.NumberFormat("pl-PL", {
+    style: "currency",
+    currency: "PLN",
+  }).format(grosze / 100);
+}
+
 export default function AdminPage() {
   const router = useRouter();
 
@@ -36,6 +47,13 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
+
+  const [balanceUid, setBalanceUid] = useState<string | null>(null);
+  const [balanceOperation, setBalanceOperation] =
+    useState<BalanceOperation>("ADD");
+  const [balanceAmount, setBalanceAmount] = useState("");
+  const [balanceReason, setBalanceReason] = useState("");
+  const [adjustingBalance, setAdjustingBalance] = useState(false);
 
   const loadUsers = useCallback(async (user: User) => {
     setLoading(true);
@@ -145,6 +163,88 @@ export default function AdminPage() {
     }
   }
 
+  function openBalanceForm(uid: string) {
+    setBalanceUid(uid);
+    setBalanceOperation("ADD");
+    setBalanceAmount("");
+    setBalanceReason("");
+    setError("");
+    setMessage("");
+  }
+
+  async function handleBalanceAdjustment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!currentUser || !balanceUid) return;
+
+    const normalizedAmount = balanceAmount.trim().replace(",", ".");
+    const amount = Number(normalizedAmount);
+
+    if (
+      !Number.isFinite(amount) ||
+      !Number.isSafeInteger(amount * 100) ||
+      amount <= 0 ||
+      amount > 100000
+    ) {
+      setError("Podaj prawidłową kwotę od 0,01 do 100 000 PLN, maksymalnie dwa miejsca po przecinku.");
+      return;
+    }
+
+    setError("");
+    setMessage("");
+    setAdjustingBalance(true);
+
+    try {
+      const token = await currentUser.getIdToken();
+
+      const response = await fetch("/api/v1/admin/users/balance", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          uid: balanceUid,
+          operation: balanceOperation,
+          amountGrosze: Math.round(amount * 100),
+          reason: balanceReason.trim(),
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ?? "Nie udało się zmienić salda."
+        );
+      }
+
+      setUsers((previousUsers) =>
+        previousUsers.map((user) =>
+          user.uid === balanceUid
+            ? { ...user, balanceGrosze: result.newBalanceGrosze }
+            : user
+        )
+      );
+
+      setMessage(
+        `Saldo użytkownika zostało zmienione. Nowe saldo: ${formatMoney(result.newBalanceGrosze)}.`
+      );
+
+      setBalanceUid(null);
+      setBalanceAmount("");
+      setBalanceReason("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Wystąpił nieoczekiwany błąd."
+      );
+    } finally {
+      setAdjustingBalance(false);
+    }
+  }
+
   async function handleLogout() {
     await signOut(auth);
     router.replace("/login");
@@ -172,7 +272,7 @@ export default function AdminPage() {
             <span className={styles.eyebrow}>KATALOG E-BOOKÓW</span>
             <h1 className={styles.heading}>Panel administratora</h1>
             <p className={styles.description}>
-              Zarządzanie użytkownikami i uprawnieniami.
+              Zarządzanie użytkownikami, uprawnieniami i saldami portfeli.
             </p>
           </div>
 
@@ -195,7 +295,7 @@ export default function AdminPage() {
             type="button"
             className={styles.refreshButton}
             onClick={() => loadUsers(currentUser)}
-            disabled={updatingUid !== null}
+            disabled={updatingUid !== null || adjustingBalance}
           >
             Odśwież
           </button>
@@ -221,6 +321,7 @@ export default function AdminPage() {
           <div className={styles.userList}>
             {users.map((user) => {
               const isCurrentUser = user.uid === currentUser.uid;
+              const isBalanceFormOpen = balanceUid === user.uid;
 
               return (
                 <article className={styles.user} key={user.uid}>
@@ -231,6 +332,10 @@ export default function AdminPage() {
                       Konto utworzone: {formatDate(user.createdAt)}
                     </span>
 
+                    <span>
+                      Saldo portfela: <strong>{formatMoney(user.balanceGrosze)}</strong>
+                    </span>
+
                     {isCurrentUser && (
                       <span className={styles.currentUser}>
                         Twoje konto
@@ -239,14 +344,12 @@ export default function AdminPage() {
                   </div>
 
                   <div className={styles.roleControl}>
-                    <label htmlFor={`role-${user.uid}`}>
-                      Rola
-                    </label>
+                    <label htmlFor={`role-${user.uid}`}>Rola</label>
 
                     <select
                       id={`role-${user.uid}`}
                       value={user.role}
-                      disabled={isCurrentUser || updatingUid !== null}
+                      disabled={isCurrentUser || updatingUid !== null || adjustingBalance}
                       onChange={(event) =>
                         handleRoleChange(
                           user.uid,
@@ -264,7 +367,84 @@ export default function AdminPage() {
                         Zapisywanie...
                       </span>
                     )}
+
+                    <button
+                      type="button"
+                      className={styles.refreshButton}
+                      disabled={adjustingBalance || updatingUid !== null}
+                      onClick={() =>
+                        isBalanceFormOpen
+                          ? setBalanceUid(null)
+                          : openBalanceForm(user.uid)
+                      }
+                    >
+                      {isBalanceFormOpen ? "Anuluj" : "Zarządzaj saldem"}
+                    </button>
                   </div>
+
+                  {isBalanceFormOpen && (
+                    <form
+                      className={styles.balanceForm}
+                      onSubmit={handleBalanceAdjustment}
+                    >
+                      <h3>
+                        Zmiana salda: {user.email ?? user.uid}
+                      </h3>
+
+                      <label htmlFor={`operation-${user.uid}`}>
+                        Rodzaj operacji
+                      </label>
+                      <select
+                        id={`operation-${user.uid}`}
+                        value={balanceOperation}
+                        onChange={(event) =>
+                          setBalanceOperation(event.target.value as BalanceOperation)
+                        }
+                        disabled={adjustingBalance}
+                      >
+                        <option value="ADD">Dodaj środki</option>
+                        <option value="REMOVE">Odejmij środki</option>
+                      </select>
+
+                      <label htmlFor={`amount-${user.uid}`}>
+                        Kwota (PLN)
+                      </label>
+                      <input
+                        id={`amount-${user.uid}`}
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="np. 25,00"
+                        value={balanceAmount}
+                        onChange={(event) => setBalanceAmount(event.target.value)}
+                        maxLength={12}
+                        required
+                        disabled={adjustingBalance}
+                      />
+
+                      <label htmlFor={`reason-${user.uid}`}>
+                        Uzasadnienie operacji
+                      </label>
+                      <textarea
+                        id={`reason-${user.uid}`}
+                        placeholder="Opcjonalnie: podaj powód zmiany salda..."
+                        value={balanceReason}
+                        onChange={(event) => setBalanceReason(event.target.value)}
+                        maxLength={250}
+                        rows={3}
+                        disabled={adjustingBalance}
+                      />
+
+                      <button
+                        type="submit"
+                        className={styles.refreshButton}
+                        disabled={adjustingBalance}
+                      >
+                        {adjustingBalance
+                          ? "Zapisywanie..."
+                          : "Zatwierdź zmianę salda"}
+                      </button>
+                    </form>
+                  )}
                 </article>
               );
             })}

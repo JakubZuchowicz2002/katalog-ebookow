@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Security scan reports
+/semgrep-report.json
+/gitleaks-report.json
+/sbom.json
+
+# Temporary EPUB import reports and test files
+/data/epub-import-*.jsonl
+/data/epub-import-history-*/
+/test-epub/
+/public/test-epub/

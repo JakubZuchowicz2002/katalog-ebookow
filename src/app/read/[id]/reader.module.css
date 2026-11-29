@@ -1,0 +1,251 @@
+
+.readerPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0c1012;
+  color: #e7ecee;
+}
+
+.toolbar {
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 2fr) 1fr;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 28px;
+  background: #111719;
+  border-bottom: 1px solid #293336;
+}
+
+.backButton,
+.fontControls button,
+.navigation button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid #354346;
+  border-radius: 7px;
+  background: #151d1f;
+  color: #e7ecee;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.backButton {
+  justify-self: start;
+}
+
+.backButton:hover,
+.fontControls button:hover:not(:disabled),
+.navigation button:hover:not(:disabled) {
+  background: #1c2929;
+  border-color: #55bfa4;
+}
+
+.bookHeading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.bookHeading strong {
+  max-width: 100%;
+  overflow: hidden;
+  color: #f0f4f4;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookHeading span {
+  color: #89979a;
+  font-size: 13px;
+}
+
+.fontControls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.fontControls button {
+  min-width: 42px;
+  font-weight: 600;
+}
+
+.fontControls button:disabled,
+.navigation button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fontControls span {
+  min-width: 42px;
+  color: #89979a;
+  font-size: 12px;
+  text-align: center;
+}
+
+.readerContent {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  min-height: 500px;
+  height: calc(100vh - 156px);
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+.viewer {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #fffdf8;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+}
+
+.status,
+.error {
+  position: absolute;
+  z-index: 2;
+  inset: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 5px;
+  background: #111719;
+  text-align: center;
+}
+
+.status p,
+.error p {
+  color: #89979a;
+}
+
+.loader {
+  width: 38px;
+  height: 38px;
+  border: 3px solid #293336;
+  border-top-color: #64cbb0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.error h1 {
+  margin: 0;
+  color: #f0f4f4;
+  font-size: 22px;
+}
+
+.error button {
+  margin-top: 8px;
+  padding: 11px 18px;
+  border: 1px solid #55bfa4;
+  border-radius: 7px;
+  background: #19332c;
+  color: #8ce0c7;
+  font: inherit;
+  cursor: pointer;
+}
+
+.navigation {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 12px 28px;
+  background: #111719;
+  border-top: 1px solid #293336;
+}
+
+.progress {
+  width: min(320px, 35vw);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #293336;
+}
+
+.progressValue {
+  height: 100%;
+  border-radius: inherit;
+  background: #64cbb0;
+  transition: width 0.2s ease;
+}
+
+.progress span {
+  min-width: 38px;
+  color: #89979a;
+  font-size: 13px;
+  text-align: right;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .toolbar {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .bookHeading {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .fontControls {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .readerContent {
+    height: calc(100vh - 190px);
+    min-height: 400px;
+    padding: 12px;
+  }
+
+  .status,
+  .error {
+    inset: 12px;
+  }
+
+  .navigation {
+    gap: 10px;
+    justify-content: space-between;
+    padding: 12px;
+  }
+
+  .navigation button {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+
+  .progress {
+    width: auto;
+    flex: 1;
+    gap: 7px;
+  }
+}

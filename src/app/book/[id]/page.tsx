@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -57,6 +58,13 @@ export default function BookPage() {
   const [purchaseMessage, setPurchaseMessage] = useState("");
   const [purchased, setPurchased] = useState(false);
 
+  const [saved, setSaved] = useState(false);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedError, setSavedError] = useState("");
+  const [savedMessage, setSavedMessage] = useState("");
+  const [accountStatusLoading, setAccountStatusLoading] = useState(true);
+
+  // Pobieranie danych książki.
   useEffect(() => {
     let active = true;
 
@@ -103,6 +111,143 @@ export default function BookPage() {
     };
   }, [bookId]);
 
+  // Sprawdzanie, czy użytkownik kupił lub zapisał książkę.
+  useEffect(() => {
+    let active = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) {
+        if (active) {
+          setPurchased(false);
+          setSaved(false);
+          setAccountStatusLoading(false);
+        }
+
+        return;
+      }
+
+      try {
+        const idToken = await currentUser.getIdToken();
+
+        const response = await fetch("/api/v1/profile", {
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error ?? "Nie udało się sprawdzić biblioteki."
+          );
+        }
+
+        if (!active) return;
+
+        const userPurchases = Array.isArray(result.purchases)
+          ? result.purchases
+          : [];
+
+        const userSavedBooks = Array.isArray(result.savedBooks)
+          ? result.savedBooks
+          : [];
+
+        setPurchased(
+          userPurchases.some(
+            (purchase: { bookId?: string; status?: string }) =>
+              purchase.bookId === bookId &&
+              purchase.status === "ACTIVE"
+          )
+        );
+
+        setSaved(
+          userSavedBooks.some(
+            (savedBook: { bookId?: string }) =>
+              savedBook.bookId === bookId
+          )
+        );
+      } catch (err) {
+        if (active) {
+          setSavedError(
+            err instanceof Error
+              ? err.message
+              : "Nie udało się sprawdzić biblioteki."
+          );
+        }
+      } finally {
+        if (active) {
+          setAccountStatusLoading(false);
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [bookId]);
+
+  // Dodawanie lub usuwanie książki z zapisanych.
+  async function handleToggleSaved() {
+    setSavedError("");
+    setSavedMessage("");
+
+    const currentUser = auth.currentUser;
+
+    if (!currentUser) {
+      router.push("/login");
+      return;
+    }
+
+    if (!book || savedLoading || purchased) {
+      return;
+    }
+
+    setSavedLoading(true);
+
+    try {
+      const idToken = await currentUser.getIdToken();
+
+      const response = await fetch("/api/v1/saved-books", {
+        method: saved ? "DELETE" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          bookId: book.id,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ?? "Nie udało się zmienić zapisanych książek."
+        );
+      }
+
+      setSaved(!saved);
+
+      setSavedMessage(
+        saved
+          ? "Książka została usunięta z zapisanych."
+          : "Książka została dodana do zapisanych."
+      );
+    } catch (err) {
+      setSavedError(
+        err instanceof Error
+          ? err.message
+          : "Wystąpił nieoczekiwany błąd."
+      );
+    } finally {
+      setSavedLoading(false);
+    }
+  }
+
+  // Zakup książki.
   async function handlePurchase() {
     setPurchaseError("");
     setPurchaseMessage("");
@@ -143,6 +288,25 @@ export default function BookPage() {
       }
 
       setPurchased(true);
+      setSaved(false);
+      setSavedMessage("");
+
+      // Usunięcie zapisu po udanym zakupie.
+      if (saved) {
+        await fetch("/api/v1/saved-books", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            bookId: book.id,
+          }),
+        }).catch((err) => {
+          console.error("Saved book cleanup error:", err);
+        });
+      }
+
       setPurchaseMessage(
         "Książka została zakupiona i dodana do Twojej biblioteki."
       );
@@ -289,7 +453,12 @@ export default function BookPage() {
               <button
                 type="button"
                 className={styles.purchaseButton}
-                disabled={!book.purchasable || purchaseLoading || purchased}
+                disabled={
+                  !book.purchasable ||
+                  purchaseLoading ||
+                  purchased ||
+                  accountStatusLoading
+                }
                 onClick={handlePurchase}
               >
                 {purchased
@@ -300,6 +469,21 @@ export default function BookPage() {
                       ? "Kup e-booka"
                       : "Zakup niedostępny"}
               </button>
+
+              {!purchased && (
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  disabled={savedLoading || accountStatusLoading}
+                  onClick={handleToggleSaved}
+                >
+                  {savedLoading
+                    ? "Zapisywanie..."
+                    : saved
+                      ? "Usuń z zapisanych"
+                      : "Dodaj do zapisanych"}
+                </button>
+              )}
 
               {book.sourceUrl && (
                 <a
@@ -312,6 +496,18 @@ export default function BookPage() {
                 </a>
               )}
             </div>
+
+            {savedError && (
+              <p className={styles.purchaseError} role="alert">
+                {savedError}
+              </p>
+            )}
+
+            {savedMessage && (
+              <p className={styles.purchaseMessage}>
+                {savedMessage}
+              </p>
+            )}
 
             {purchaseError && (
               <p className={styles.purchaseError} role="alert">

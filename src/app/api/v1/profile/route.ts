@@ -105,15 +105,34 @@ export async function GET(request: Request) {
         ...doc.data(),
       }));
 
-    // Dodatkowe dane książek potrzebne do wyświetlenia kafelków.
+    // Zapisane książki użytkownika.
+    const savedSnapshot = await adminDb
+      .collection("savedBooks")
+      .where("userId", "==", uid)
+      .get();
+
+    type SavedBookDocument = {
+      id: string;
+      bookId?: unknown;
+      createdAt?: unknown;
+    };
+
+    const savedDocuments: SavedBookDocument[] =
+      savedSnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+    // Łączymy identyfikatory, aby pobrać dane książek jednym odczytem.
     const bookIds = [
       ...new Set(
-        purchaseDocuments
-          .map((purchase) => purchase.bookId)
-          .filter(
-            (bookId): bookId is string =>
-              typeof bookId === "string" && bookId.length > 0
-          )
+        [
+          ...purchaseDocuments.map((purchase) => purchase.bookId),
+          ...savedDocuments.map((savedBook) => savedBook.bookId),
+        ].filter(
+          (bookId): bookId is string =>
+            typeof bookId === "string" && bookId.length > 0
+        )
       ),
     ];
 
@@ -133,6 +152,7 @@ export async function GET(request: Request) {
       ])
     );
 
+    // Lista zakupionych książek.
     const purchases = purchaseDocuments
       .map((data) => {
         const book =
@@ -164,6 +184,63 @@ export async function GET(request: Request) {
         );
       });
 
+    // Identyfikatory aktywnych zakupów.
+    const purchasedBookIds = new Set(
+      purchaseDocuments
+        .filter((purchase) => purchase.status === "ACTIVE")
+        .map((purchase) => purchase.bookId)
+        .filter(
+          (bookId): bookId is string =>
+            typeof bookId === "string"
+        )
+    );
+
+    // Lista zapisanych książek bez aktywnego zakupu.
+    const savedBooks = savedDocuments
+      .map((data) => {
+        const book =
+          typeof data.bookId === "string"
+            ? booksById.get(data.bookId)
+            : null;
+
+        if (
+          typeof data.bookId !== "string" ||
+          purchasedBookIds.has(data.bookId) ||
+          !book ||
+          book.status !== "PUBLISHED"
+        ) {
+          return null;
+        }
+
+        return {
+          id: data.id,
+          bookId: data.bookId,
+          bookTitle:
+            typeof book.title === "string"
+              ? book.title
+              : "Nieznany tytuł",
+          authors: Array.isArray(book.authors)
+            ? book.authors
+            : [],
+          coverUrl:
+            typeof book.coverUrl === "string"
+              ? book.coverUrl
+              : null,
+          priceGrosze:
+            typeof book.priceGrosze === "number"
+              ? book.priceGrosze
+              : 0,
+          createdAt: formatTimestamp(data.createdAt),
+        };
+      })
+      .filter((book) => book !== null)
+      .sort((a, b) => {
+        return (
+          (b.createdAt ? Date.parse(b.createdAt) : 0) -
+          (a.createdAt ? Date.parse(a.createdAt) : 0)
+        );
+      });
+
     return NextResponse.json(
       {
         success: true,
@@ -176,6 +253,7 @@ export async function GET(request: Request) {
         },
         walletTransactions,
         purchases,
+        savedBooks,
       },
       {
         headers: {

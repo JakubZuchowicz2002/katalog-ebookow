@@ -44,6 +44,16 @@ interface Purchase {
   createdAt: string | null;
 }
 
+interface SavedBook {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  authors: string[];
+  coverUrl: string | null;
+  priceGrosze: number;
+  createdAt: string | null;
+}
+
 type ProfileStatus = "pending" | "ready" | "error";
 
 function formatMoney(amountGrosze: number): string {
@@ -70,9 +80,16 @@ export default function AccountPage() {
 
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [savedBooks, setSavedBooks] = useState<SavedBook[]>([]);
 
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookAccessError, setBookAccessError] = useState("");
+  const [savedBookAccessError, setSavedBookAccessError] = useState("");
+
+  const [savedBookError, setSavedBookError] = useState("");
+  const [removingSavedBookId, setRemovingSavedBookId] = useState<string | null>(
+    null
+  );
 
   const [loading, setLoading] = useState(true);
 
@@ -97,6 +114,7 @@ export default function AccountPage() {
           setProfile(null);
           setTransactions([]);
           setPurchases([]);
+          setSavedBooks([]);
           setProfileStatus("pending");
           return;
         }
@@ -105,8 +123,12 @@ export default function AccountPage() {
         setProfile(null);
         setTransactions([]);
         setPurchases([]);
+        setSavedBooks([]);
         setProfileMessage("");
         setError("");
+        setBookAccessError("");
+        setSavedBookAccessError("");
+        setSavedBookError("");
 
         try {
           const idToken = await currentUser.getIdToken();
@@ -158,11 +180,14 @@ export default function AccountPage() {
 
           setProfile(profileResult.profile);
           setTransactions(profileResult.walletTransactions ?? []);
+
           setPurchases(
             (profileResult.purchases ?? []).filter(
               (purchase: Purchase) => purchase.status === "ACTIVE"
             )
           );
+
+          setSavedBooks(profileResult.savedBooks ?? []);
 
           setProfileStatus("ready");
 
@@ -197,55 +222,117 @@ export default function AccountPage() {
     };
   }, []);
 
+  // Pobieranie e-booka z weryfikacją dostępu.
+  async function handleDownloadEbook(
+    bookId: string,
+    source: "library" | "saved" = "library"
+  ) {
+    if (!user) {
+      const message = "Musisz być zalogowany, aby pobrać książkę.";
 
-async function handleDownloadEbook(bookId: string) {
-  if (!user) {
-    setBookAccessError(
-      "Musisz być zalogowany, aby pobrać książkę."
-    );
-    return;
-  }
-
-  setOpeningBookId(bookId);
-  setBookAccessError("");
-
-  try {
-    const idToken = await user.getIdToken();
-
-    const response = await fetch(
-      `/api/v1/books/${encodeURIComponent(bookId)}/access`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-        credentials: "same-origin",
-        cache: "no-store",
+      if (source === "saved") {
+        setSavedBookAccessError(message);
+      } else {
+        setBookAccessError(message);
       }
-    );
 
-    const result = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(
-        result?.error ?? "Nie udało się uzyskać dostępu do książki."
-      );
+      return;
     }
 
-    window.location.assign(
-      `/ebooks/${encodeURIComponent(bookId)}/book.epub`
-    );
-  } catch (err) {
-    setBookAccessError(
-      err instanceof Error
-        ? err.message
-        : "Wystąpił nieoczekiwany błąd."
-    );
-  } finally {
-    setOpeningBookId(null);
-  }
-}
+    setOpeningBookId(bookId);
 
+    if (source === "saved") {
+      setSavedBookAccessError("");
+    } else {
+      setBookAccessError("");
+    }
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/v1/books/${encodeURIComponent(bookId)}/access`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+          credentials: "same-origin",
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ?? "Nie udało się uzyskać dostępu do książki."
+        );
+      }
+
+      window.location.assign(
+        `/ebooks/${encodeURIComponent(bookId)}/book.epub`
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Wystąpił nieoczekiwany błąd.";
+
+      if (source === "saved") {
+        setSavedBookAccessError(message);
+      } else {
+        setBookAccessError(message);
+      }
+    } finally {
+      setOpeningBookId(null);
+    }
+  }
+
+  // Usuwanie książki z listy zapisanych.
+  async function handleRemoveSavedBook(bookId: string) {
+    if (!user || removingSavedBookId !== null) {
+      return;
+    }
+
+    setRemovingSavedBookId(bookId);
+    setSavedBookError("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const response = await fetch("/api/v1/saved-books", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          bookId,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ?? "Nie udało się usunąć książki z zapisanych."
+        );
+      }
+
+      setSavedBooks((current) =>
+        current.filter((book) => book.bookId !== bookId)
+      );
+    } catch (err) {
+      setSavedBookError(
+        err instanceof Error
+          ? err.message
+          : "Wystąpił nieoczekiwany błąd."
+      );
+    } finally {
+      setRemovingSavedBookId(null);
+    }
+  }
 
   async function handleLogout() {
     setError("");
@@ -360,7 +447,7 @@ async function handleDownloadEbook(bookId: string) {
               </div>
             </div>
 
-
+            {/* Biblioteka zakupionych książek. */}
             <div className={styles.transactions}>
               <div className={styles.libraryHeader}>
                 <h2>Moja biblioteka</h2>
@@ -425,7 +512,6 @@ async function handleDownloadEbook(bookId: string) {
                           </strong>
                         </div>
 
-
                         <div className={styles.libraryActions}>
                           {purchase.contentMode === "EPUB" ? (
                             <>
@@ -440,7 +526,9 @@ async function handleDownloadEbook(bookId: string) {
                                 className={styles.button}
                                 type="button"
                                 disabled={openingBookId !== null}
-                                onClick={() => handleDownloadEbook(purchase.bookId)}
+                                onClick={() =>
+                                  handleDownloadEbook(purchase.bookId)
+                                }
                               >
                                 {openingBookId === purchase.bookId
                                   ? "Przygotowywanie..."
@@ -460,7 +548,6 @@ async function handleDownloadEbook(bookId: string) {
                             Szczegóły książki
                           </Link>
                         </div>
-
                       </div>
                     </article>
                   ))}
@@ -468,7 +555,132 @@ async function handleDownloadEbook(bookId: string) {
               )}
             </div>
 
+            {/* Zapisane książki. */}
+            <div className={styles.transactions}>
+              <div className={styles.libraryHeader}>
+                <h2>Zapisane książki</h2>
+                <span>{savedBooks.length} zapisanych</span>
+              </div>
 
+              <p className={styles.description}>
+                Książki zapisane na później. Dostęp do pełnej treści
+                wymaga zakupu.
+              </p>
+
+              {savedBookError && (
+                <div className={styles.error} role="alert">
+                  {savedBookError}
+                </div>
+              )}
+
+              {savedBookAccessError && (
+                <div className={styles.error} role="alert">
+                  {savedBookAccessError}
+                </div>
+              )}
+
+              {savedBooks.length === 0 ? (
+                <p className={styles.emptyState}>
+                  Nie masz jeszcze zapisanych książek.
+                  Możesz dodać je z poziomu szczegółów wybranej publikacji.
+                </p>
+              ) : (
+                <div className={styles.libraryGrid}>
+                  {savedBooks.map((savedBook) => (
+                    <article
+                      className={styles.libraryCard}
+                      key={savedBook.id}
+                    >
+                      <Link
+                        href={`/book/${encodeURIComponent(savedBook.bookId)}`}
+                        className={styles.libraryCover}
+                      >
+                        {savedBook.coverUrl ? (
+                          <img
+                            src={savedBook.coverUrl}
+                            alt={`Okładka książki ${savedBook.bookTitle}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <div className={styles.libraryNoCover}>
+                            <span>EBOOK</span>
+                            <strong>{savedBook.bookTitle}</strong>
+                          </div>
+                        )}
+                      </Link>
+
+                      <div className={styles.libraryInfo}>
+                        <h3>{savedBook.bookTitle}</h3>
+
+                        <p className={styles.libraryAuthor}>
+                          {savedBook.authors.length > 0
+                            ? savedBook.authors.join(", ")
+                            : "Nieznany autor"}
+                        </p>
+
+                        <div className={styles.libraryMetadata}>
+                          <span>
+                            Zapisano: {formatDate(savedBook.createdAt)}
+                          </span>
+
+                          <strong>
+                            {formatMoney(savedBook.priceGrosze)}
+                          </strong>
+                        </div>
+
+                        <div className={styles.libraryActions}>
+                          <Link
+                            className={styles.libraryRead}
+                            href={`/read/${encodeURIComponent(savedBook.bookId)}`}
+                          >
+                            Czytaj
+                          </Link>
+
+                          <button
+                            className={styles.button}
+                            type="button"
+                            disabled={openingBookId !== null}
+                            onClick={() =>
+                              handleDownloadEbook(savedBook.bookId, "saved")
+                            }
+                          >
+                            {openingBookId === savedBook.bookId
+                              ? "Sprawdzanie dostępu..."
+                              : "Pobierz EPUB"}
+                          </button>
+
+                          <Link
+                            className={styles.libraryDetails}
+                            href={`/book/${encodeURIComponent(savedBook.bookId)}`}
+                          >
+                            Szczegóły książki
+                          </Link>
+
+                          <button
+                            className={styles.libraryDetails}
+                            type="button"
+                            disabled={removingSavedBookId !== null}
+                            onClick={() =>
+                              handleRemoveSavedBook(savedBook.bookId)
+                            }
+                          >
+                            {removingSavedBookId === savedBook.bookId
+                              ? "Usuwanie..."
+                              : "Usuń z zapisanych"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Historia operacji portfela. */}
             <div className={styles.transactions}>
               <h2>Historia operacji</h2>
 

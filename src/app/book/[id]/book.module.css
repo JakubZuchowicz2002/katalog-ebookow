@@ -352,3 +352,28 @@
     width: 100%;
   }
 }
+
+.saveButton {
+  display: inline-flex;
+  justify-content: center;
+  min-height: 42px;
+  padding: 11px 20px;
+  border: 1px solid #35564f;
+  border-radius: 7px;
+  background: #172b29;
+  color: #64cbb0;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: #1c3833;
+  border-color: #64cbb0;
+}
+
+.saveButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
